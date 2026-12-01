@@ -1,0 +1,35 @@
+name: API integration and persistence
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Start database
+        run: docker compose up -d --wait db
+      - name: Run API integration tests
+        run: npm test
+        env:
+          DATABASE_URL: postgres://uploads:uploads@localhost:5432/uploads
+      - name: Build and start API
+        run: docker compose up -d --build
+      - name: Verify full container restart and API
+        run: bash scripts/smoke-test.sh http://localhost:3000 --restart
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Clean up disposable test environment
+        if: always()
+        run: docker compose down -v
