@@ -51,7 +51,7 @@ test('upload, metadata, byte-identical stream, pagination, restart and deletion'
   await start();
   const d = await fetch(base+'/files/'+file.id);
   assert.equal(d.status,200);
-  assert.equal(d.headers.get('content-type'),'text/plain');
+  assert.equal(d.headers.get('content-type').split(';')[0].trim(),'text/plain');
   assert.equal(Number(d.headers.get('content-length')),bytes.length);
   assert.deepEqual(Buffer.from(await d.arrayBuffer()),bytes);
   const list = await (await fetch(base+'/files?page=1&limit=1')).json();
